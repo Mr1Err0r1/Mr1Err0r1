@@ -2,8 +2,8 @@ name: Update profile
 
 on:
   schedule:
-    - cron: "17 4 * * *"      # daily
-  workflow_dispatch:           # manual start: Actions tab -> Update profile -> Run workflow
+    - cron: "17 4 */3 * *"   # every three days (UTC)
+  workflow_dispatch:           # manual start: Actions tab -> Update workflow -> Run workflow
   push:
     branches: [main]
     paths:
@@ -22,17 +22,19 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Rebuild card and project table
-        run: python3 scripts/update_profile.py
+        run: python3 -B scripts/update_profile.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROFILE_USER: ${{ github.repository_owner }}
 
       - name: Commit changes
         run: |
-          if [ -n "$(git status --porcelain)" ]; then
+          git add README.md assets/neofetch.svg
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add README.md assets/neofetch.svg
             git commit -m "chore: update profile data"
             git push
+          else
+            echo "No generated profile changes to commit."
           fi
